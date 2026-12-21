@@ -1,0 +1,13 @@
+httpx
+beautifulsoup4
+PyMuPDF
+python-docx
+scikit-learn
+joblib
+numpy
+pandas
+deep-translator
+transformers
+sentencepiece
+protobuf
+torch
