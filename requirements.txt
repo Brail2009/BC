@@ -1,13 +1,10 @@
-httpx
+playwright
 beautifulsoup4
+lxml
 PyMuPDF
 python-docx
 scikit-learn
 joblib
 numpy
 pandas
-deep-translator
-transformers
-sentencepiece
-protobuf
-torch
+offline-translate

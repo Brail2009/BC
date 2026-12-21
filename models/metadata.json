@@ -1,30 +1,127 @@
 {
-  "version": "0.1.0",
-  "created_at": "2026-12-13T07:56:45.689724+00:00",
-  "algorithm": "TF-IDF (word 1-2 grams) + LogisticRegression",
-  "trained_samples": 14040,
-  "open_dataset_samples_after_cleaning": 17521,
-  "synthetic_russian_samples_train_only": 24,
-  "test_samples": 3505,
-  "evaluation_scope": "Только англоязычная отложенная выборка Phishing Email Dataset; синтетические русские примеры в оценку не входят",
-  "random_state": 42,
-  "source_sha256": "18ef4fff1acb8986f0ab01e83ede6025420c829656af5a377560fce17e153b97",
-  "metrics": {
-    "accuracy": 0.9854,
-    "precision": 0.978,
-    "recall": 0.9832,
-    "f1": 0.9806,
-    "roc_auc": 0.9985,
-    "confusion_matrix": [
-      [
-        2166,
-        29
-      ],
-      [
-        22,
-        1288
-      ]
+  "version": "0.2.0",
+  "updated_at": "2026-12-21T00:00:00+00:00",
+  "subsystem": "Анализ фишинга и манипулятивной риторики в ссылках и локальных файлах",
+  "role": "Подсистема фильтрации почты: принимает ссылку или файл из письма, возвращает структурированный вердикт для родительской системы",
+  "input_formats": [
+    "http/https URL",
+    "HTML",
+    "TXT",
+    "PDF",
+    "DOCX"
+  ],
+  "loader": {
+    "engine": "Playwright (sync_api)",
+    "browser": "headless Chromium; по возможности используется локальный Google Chrome / Chromium / Microsoft Edge через executable_path, чтобы не требовать скачивания браузеров Playwright",
+    "safety": [
+      "разрешены только http/https",
+      "запрещены localhost и приватные/служебные сети (SSRF protection)",
+      "лимит размера содержимого 4 МБ",
+      "максимум 3 редиректа с валидацией каждого target",
+      "таймаут загрузки 15 секунд",
+      "перехват запросов page.route: блокировка не-http(s) и приватных подресурсов"
     ]
   },
-  "training_seconds": 11.68
+  "extraction": {
+    "text": "BeautifulSoup; удаляются script/style/noscript/svg/template; декодирование utf-8/cp1251/windows-1252",
+    "elements": "BeautifulSoup — a, button, input, select, textarea, label, summary, option",
+    "dom_features": "lxml (fallback BeautifulSoup) — 16 структурных признаков",
+    "pdf": "PyMuPDF",
+    "docx": "python-docx"
+  },
+  "translation": {
+    "engine": "offline-translate (локальные модели Google, TFLite)",
+    "direction": "ru -> en",
+    "scope": "только видимый текст страницы, при наличии кириллицы",
+    "cache": "~/.local/share/offline-translate"
+  },
+  "models": {
+    "text": {
+      "name": "text_phishing_model",
+      "file": "models/model.joblib",
+      "algorithm": "TF-IDF (word 1-2 grams, max_features=50000, min_df=5, sublinear_tf=True) + CalibratedClassifierCV(LogisticRegression(C=3.0, solver=liblinear, class_weight=balanced, max_iter=1000), method=sigmoid, cv=5)",
+      "training_dataset": {
+        "source": "phreshphish/phreshphish (Hugging Face)",
+        "split": "train",
+        "samples_total": 60000,
+        "samples_benign": 30000,
+        "samples_phish": 30000,
+        "preprocessing": "извлечение видимого текста из HTML, перевод на английский для не-англоязычных примеров"
+      },
+      "usage": "текст делится на сегменты по 120 слов с перекрытием 20; для каждого сегмента считается вероятность фишинга; text_peak = sqrt(mean(top-3) * max); rhetoric = 0.7 * mean(top-3) + 0.3 * mean(all)",
+      "metrics": null
+    },
+    "elements": {
+      "name": "element_phishing_model",
+      "file": "models/element_model.joblib",
+      "algorithm": "StandardScaler + LogisticRegression(C=1.0, class_weight=balanced, max_iter=1000)",
+      "features": [
+        "form_count",
+        "input_count",
+        "has_password_field",
+        "has_file_upload",
+        "external_form_actions",
+        "ip_form_actions",
+        "hidden_inputs",
+        "password_inputs",
+        "autocomplete_off_inputs",
+        "ip_links",
+        "long_links",
+        "external_iframes",
+        "external_scripts",
+        "redirect_count",
+        "html_length",
+        "text_length"
+      ],
+      "training_dataset": {
+        "phish": {
+          "source": "nyuuzyou/phishing-snapshots (Hugging Face)",
+          "samples": 40000,
+          "note": "признаки уже присутствуют в датасете (form_actions, input_fields, has_password_field и т.д.)"
+        },
+        "benign": {
+          "source": "phreshphish/phreshphish (Hugging Face, label=benign)",
+          "samples": 10000,
+          "note": "те же 16 признаков извлечены из HTML"
+        }
+      },
+      "usage": "извлекаются 16 признаков из отрендеренного HTML, подаются в модель, на выходе одна вероятность element_score (0..1)",
+      "metrics": null
+    }
+  },
+  "aggregation": {
+    "phishing": "max(text_peak, element_score)",
+    "rhetoric": "0.7 * mean(top-3 text_scores) + 0.3 * mean(all text_scores)",
+    "quality": "0.55 * text_completeness + 0.15 * element_completeness + 0.30 * certainty",
+    "overall": "max(phishing, rhetoric * 0.55)",
+    "levels": {
+      "low": "< 40",
+      "medium": "40-74",
+      "high": ">= 75"
+    },
+    "verdict_thresholds": {
+      "high_risk": ">= 70",
+      "medium_risk": "40-69",
+      "low_risk": "< 40"
+    },
+    "element_risk_exposed": true
+  },
+  "insufficient_content_rules": {
+    "antibot_markers": [
+      "запросы с вашего устройства похожи на автоматические",
+      "подтвердите, что запросы отправляли вы",
+      "checking your browser",
+      "verify you are human",
+      "captcha",
+      "access denied",
+      "enable javascript and cookies"
+    ],
+    "min_words": 40,
+    "element_bypass": "если element_score >= 0.5, недостаток текста не блокирует вывод"
+  },
+  "notes": [
+    "поле metrics для обеих моделей заполнить фактическими значениями из training_report.txt после обучения",
+    "модель элементов опциональна: если models/element_model.joblib отсутствует, element_risk = null",
+    "текстовая модель обязательна: без models/model.joblib анализ не запустится"
+  ]
 }

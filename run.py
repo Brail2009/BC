@@ -5,7 +5,7 @@ import json
 import sys
 from dataclasses import asdict
 
-from core import AnalysisError, analyze
+from core import AnalysisError, analyze, level
 
 
 def percent(value):
@@ -31,6 +31,7 @@ def main() -> int:
         return 0
 
     print(f"Фишинг и мошенничество: {percent(result.phishing)} ({result.phishing_level})")
+    print(f"Риск интерактивных элементов: {percent(result.element_risk)} ({level(result.element_risk)})")
     print(f"Манипулятивная риторика: {percent(result.rhetoric)} ({result.rhetoric_level})")
     print(f"Качество анализа: {percent(result.quality)} ({result.quality_level})")
     print(f"Общий показатель: {percent(result.overall)} ({result.overall_level})")
