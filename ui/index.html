@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #fafafa;
+    --surface-2: #f4f5f7;
+    --border: #e3e5e8;
+    --border-strong: #cfd3d8;
+    --text: #1f2328;
+    --text-muted: #59636e;
+    --text-soft: #6e7781;
+    --green: #2f7d3b;
+    --yellow: #8a6d1a;
+    --red: #b33a34;
+    --blue: #3a5f8f;
+    --orange: #a05a2c;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 28px 20px 56px;
+  }
+
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--text-muted); font-size: 13px; margin-bottom: 22px; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  input[type="text"] {
+    flex: 1 1 320px;
+    min-width: 220px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: #9aa4b2; }
+
+  button {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button:hover { background: var(--surface-2); }
+  button.primary { background: #1f2328; border-color: #1f2328; color: #ffffff; }
+  button.primary:hover { background: #2b3137; }
+  button:disabled { opacity: 0.55; cursor: default; }
+  input[type="text"]:disabled { background: var(--surface-2); }
+
+  .progress-wrap { margin-top: 12px; }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: #eceef1;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #1f2328;
+    border-radius: 999px;
+    transition: width 0.2s linear;
+  }
+  .progress-text { margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+
+  .charts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 820px) { .charts { grid-template-columns: 1fr; } }
+
+  .chart-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 12px;
+    text-align: center;
+  }
+  .chart-card h3 { font-size: 13px; font-weight: 600; color: var(--text-muted); margin: 0 0 8px; }
+
+  .donut { width: 148px; height: 148px; display: block; margin: 0 auto; }
+  .donut .track { fill: none; stroke: #eceef1; stroke-width: 14; }
+  .donut .val {
+    fill: none;
+    stroke-width: 14;
+    stroke-linecap: round;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+    transition: stroke-dashoffset 0.5s ease;
+  }
+  .donut-label { font-size: 25px; font-weight: 700; fill: var(--text); }
+  .donut-sub { font-size: 9.5px; fill: var(--text-soft); }
+  .chart-level { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+
+  .overall { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+  .overall-left { display: flex; align-items: center; gap: 18px; }
+  .overall-value { font-size: 42px; font-weight: 700; line-height: 1; }
+  .overall-verdict { font-size: 14px; font-weight: 600; margin-top: 6px; }
+  .overall-note { font-size: 12px; color: var(--text-soft); margin-top: 4px; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--text-muted);
+  }
+  .badge.green  { color: var(--green); border-color: #c7dccb; background: #f1f8f2; }
+  .badge.yellow { color: var(--yellow); border-color: #e5d9b3; background: #faf6e8; }
+  .badge.red    { color: var(--red); border-color: #e3c1bf; background: #fbf1f0; }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    margin: 0 0 10px;
+  }
+
+  .segments { list-style: none; padding: 0; margin: 0; }
+  .segments li {
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .shot { background: #ffffff; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .shot img { width: 100%; display: block; }
+  .shot .cap { padding: 8px 10px; font-size: 11px; color: var(--text-soft); word-break: break-all; }
+
+  .muted { color: var(--text-muted); font-size: 13px; }
+  .error { color: var(--red); font-size: 13px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Ввод -->
+  <div class="panel">
+    <div class="row">
+      <input id="targetInput" type="text" placeholder="Ссылка или путь к файлу" />
+      <button class="primary" id="analyzeBtn">Анализировать</button>
+    </div>
+
+    <div id="progressWrap" class="progress-wrap hidden">
+      <div class="progress-track">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+      <div id="progressText" class="progress-text">Анализ… 0%</div>
+    </div>
+
+    <div class="row" style="margin-top:8px;">
+      <span id="errorMsg" class="error"></span>
+    </div>
+  </div>
+
+  <!-- Результаты -->
+  <div id="results" class="hidden">
+
+    <div class="panel">
+      <div class="charts">
+        <div class="chart-card">
+          <h3>Оценка текста</h3>
+          <svg class="donut" viewBox="0 0 120 120" id="donutText"></svg>
+          <div class="chart-level" id="levelText">—</div>
+        </div>
+        <div class="chart-card">
+          <h3>Оценка интерактивных элементов</h3>
+          <svg class="donut" viewBox="0 0 120 120" id="donutElem"></svg>
+          <div class="chart-level" id="levelElem">—</div>
+        </div>
+        <div class="chart-card">
+          <h3>Качество анализа</h3>
+          <svg class="donut" viewBox="0 0 120 120" id="donutQuality"></svg>
+          <div class="chart-level" id="levelQuality">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="overall">
+        <div class="overall-left">
+          <div>
+            <div class="muted" style="font-size:12px;">Общая оценка</div>
+            <div class="overall-value" id="overallValue">—</div>
+            <div class="overall-note" id="overallNote"></div>
+          </div>
+          <div>
+            <div id="verdictBadge" class="badge">—</div>
+            <div class="overall-verdict" id="verdictText" style="margin-top:8px;"></div>
+          </div>
+        </div>
+        <div class="muted" id="metaInfo" style="font-size:12px;"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title">Подозрительные фрагменты</div>
+      <ul class="segments" id="segmentsList"></ul>
+      <div class="muted hidden" id="segmentsEmpty">Фрагменты отсутствуют.</div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title">Скриншоты страницы</div>
+      <div class="shots" id="shotsList"></div>
+      <div class="muted hidden" id="shotsEmpty">Скриншоты отсутствуют.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = {
+  low:  "#3f7a4a",
+  mid:  "#9a7b1f",
+  high: "#a8423b",
+  none: "#9aa4b2",
+};
+
+function levelOf(value) {
+  if (value === null || value === undefined || isNaN(value)) return null;
+  if (value < 40) return "низкий";
+  if (value < 70) return "средний";
+  return "высокий";
+}
+function colorForLevel(level) {
+  if (!level) return COLORS.none;
+  const l = String(level).toLowerCase();
+  if (l.startsWith("низ")) return COLORS.low;
+  if (l.startsWith("сред")) return COLORS.mid;
+  if (l.startsWith("выс")) return COLORS.high;
+  return COLORS.none;
+}
+function badgeClassForLevel(level) {
+  if (!level) return "";
+  const l = String(level).toLowerCase();
+  if (l.startsWith("низ")) return "green";
+  if (l.startsWith("сред")) return "yellow";
+  if (l.startsWith("выс")) return "red";
+  return "";
+}
+
+function drawDonut(svgEl, value, color) {
+  const r = 46;
+  const c = 2 * Math.PI * r;
+  const pct = (value === null || value === undefined || isNaN(value))
+    ? 0 : Math.max(0, Math.min(100, value));
+  const offset = c * (1 - pct / 100);
+  svgEl.innerHTML = `
+    <circle class="track" cx="60" cy="60" r="${r}"></circle>
+    <circle class="val" cx="60" cy="60" r="${r}"
+      stroke="${color}" stroke-dasharray="${c}" stroke-dashoffset="${offset}"></circle>
+    <text x="60" y="56" text-anchor="middle" class="donut-label">${pct.toFixed(0)}%</text>
+    <text x="60" y="74" text-anchor="middle" class="donut-sub">риск</text>
+  `;
+}
+
+function renderResult(res) {
+  document.getElementById("results").classList.remove("hidden");
+
+  const textRisk = res.text_risk ?? res.phishing ?? null;
+  const elemRisk = res.element_risk ?? null;
+  const quality = res.quality ?? null;
+
+  const textLevel = res.phishing_level ?? levelOf(textRisk);
+  const elemLevel = levelOf(elemRisk);
+  const qualityLevel = res.quality_level ?? levelOf(quality);
+
+  drawDonut(document.getElementById("donutText"), textRisk, colorForLevel(textLevel));
+  document.getElementById("levelText").textContent = textLevel ? `Уровень: ${textLevel}` : "—";
+
+  drawDonut(document.getElementById("donutElem"), elemRisk, colorForLevel(elemLevel));
+  document.getElementById("levelElem").textContent = elemRisk === null ? "Нет данных" : `Уровень: ${elemLevel}`;
+
+  drawDonut(document.getElementById("donutQuality"), quality, colorForLevel(qualityLevel));
+  document.getElementById("levelQuality").textContent = qualityLevel ? `Уровень: ${qualityLevel}` : "—";
+
+  const overall = res.overall ?? null;
+  document.getElementById("overallValue").textContent = overall === null ? "—" : `${overall}%`;
+  document.getElementById("overallNote").textContent = overall === null
+    ? "Недостаточно данных для достоверного вывода."
+    : "";
+
+  const badge = document.getElementById("verdictBadge");
+  badge.className = "badge " + badgeClassForLevel(res.overall_level);
+  badge.textContent = res.overall_level ? `Уровень: ${res.overall_level}` : "Уровень: —";
+  document.getElementById("verdictText").textContent = res.verdict || "—";
+
+  document.getElementById("metaInfo").innerHTML =
+    `Слов: ${res.word_count ?? "—"} · Элементов: ${res.element_count ?? "—"} · ` +
+    `Перевод: ${res.translated ? "да" : "нет"} · Статус: ${res.status ?? "—"}`;
+
+  const segList = document.getElementById("segmentsList");
+  const segEmpty = document.getElementById("segmentsEmpty");
+  segList.innerHTML = "";
+  const segs = Array.isArray(res.top_text_segments) ? res.top_text_segments : [];
+  if (segs.length) {
+    segEmpty.classList.add("hidden");
+    segs.slice(0, 5).forEach((s) => {
+      const li = document.createElement("li");
+      li.textContent = s;
+      segList.appendChild(li);
+    });
+  } else {
+    segEmpty.classList.remove("hidden");
+  }
+
+  const shots = document.getElementById("shotsList");
+  const shotsEmpty = document.getElementById("shotsEmpty");
+  shots.innerHTML = "";
+  const paths = Array.isArray(res.screenshot_paths) ? res.screenshot_paths : [];
+  if (paths.length) {
+    shotsEmpty.classList.add("hidden");
+    paths.forEach((p) => {
+      const card = document.createElement("div");
+      card.className = "shot";
+      const img = document.createElement("img");
+      img.src = p; img.alt = p;
+      img.onerror = () => {
+        img.style.display = "none";
+        const c = card.querySelector(".cap");
+        if (c) c.textContent = `${p} (файл не найден)`;
+      };
+      const cap = document.createElement("div");
+      cap.className = "cap";
+      cap.textContent = p;
+      card.appendChild(img); card.appendChild(cap);
+      shots.appendChild(card);
+    });
+  } else {
+    shotsEmpty.classList.remove("hidden");
+  }
+}
+
+// ---------- Прогресс-бар ----------
+const ANALYSIS_TARGET_MS = 20000;
+const PROGRESS_MAX_UNTIL_DONE = 99;
+const PROGRESS_TICK_MS = 120;
+let progressTimer = null;
+
+function progressEase(t) {
+  return 1 - Math.pow(1 - t, 2);
+}
+
+function startProgress() {
+  const wrap = document.getElementById("progressWrap");
+  const bar = document.getElementById("progressBar");
+  const txt = document.getElementById("progressText");
+
+  wrap.classList.remove("hidden");
+  bar.style.width = "0%";
+  txt.textContent = "Анализ… 0%";
+
+  const startedAt = performance.now();
+  progressTimer = setInterval(() => {
+    const elapsed = performance.now() - startedAt;
+    const t = Math.min(1, elapsed / ANALYSIS_TARGET_MS);
+    const pct = Math.min(PROGRESS_MAX_UNTIL_DONE, progressEase(t) * PROGRESS_MAX_UNTIL_DONE);
+    bar.style.width = pct.toFixed(1) + "%";
+    txt.textContent = `Анализ… ${pct.toFixed(0)}%`;
+  }, PROGRESS_TICK_MS);
+}
+
+function finishProgress(success) {
+  const wrap = document.getElementById("progressWrap");
+  const bar = document.getElementById("progressBar");
+  const txt = document.getElementById("progressText");
+
+  if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
+
+  if (!success) { wrap.classList.add("hidden"); return; }
+
+  bar.style.width = "100%";
+  txt.textContent = "Анализ завершён — 100%";
+  setTimeout(() => {
+    wrap.classList.add("hidden");
+    bar.style.width = "0%";
+  }, 400);
+}
+
+function setBusy(busy) {
+  const btn = document.getElementById("analyzeBtn");
+  const input = document.getElementById("targetInput");
+  btn.disabled = busy;
+  input.disabled = busy;
+  btn.textContent = busy ? "Анализ…" : "Анализировать";
+}
+
+// ---------- Запрос ----------
+const USE_SERVER = true;
+const ENDPOINT = "/analyze";
+
+async function analyzeUrl(target) {
+  const errEl = document.getElementById("errorMsg");
+  errEl.textContent = "";
+
+  if (!USE_SERVER) {
+    errEl.textContent = "Сервер не подключён. Запустите python api.py.";
+    return;
+  }
+
+  setBusy(true);
+  startProgress();
+
+  try {
+    const resp = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target }),
+    });
+
+    let data = null;
+    try { data = await resp.json(); } catch (_) {}
+
+    if (!resp.ok) {
+      const msg = (data && data.error) ? data.error : `HTTP ${resp.status}`;
+      throw new Error(msg);
+    }
+
+    finishProgress(true);
+    renderResult(data);
+  } catch (err) {
+    finishProgress(false);
+    errEl.textContent = "Ошибка запроса: " + err.message;
+  } finally {
+    setBusy(false);
+  }
+}
+
+document.getElementById("analyzeBtn").addEventListener("click", () => {
+  const target = document.getElementById("targetInput").value.trim();
+  if (!target) {
+    document.getElementById("errorMsg").textContent = "Введите ссылку или путь к файлу.";
+    return;
+  }
+  analyzeUrl(target);
+});
+
+document.getElementById("targetInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") document.getElementById("analyzeBtn").click();
+});
+</script>
+</body>
+</html>
